@@ -1,28 +1,38 @@
 [Home](Home) / For people / Install a server
 
-## Choose where Docker runs
-
-- **At home:** use a computer with persistent local storage. It must be on when agents need it.
-- **In the cloud:** use a **Hostinger VPS** with Docker Engine and Compose v2, not a shared website plan. A VPS is a separate paid service. Use its terminal and a persistent disk. You manage operating system updates, HTTPS and backups. The steps below run **on the VPS**, not on your laptop.
-
-This runs one personal server. It is not a multi-user service. For other installation paths see [Unraid](Unraid) or [Home Assistant](Home-Assistant).
+<a name="build-the-public-source"></a>
 
 ## Run with Docker
 
-Use the [public image](https://github.com/users/jaburges/packages/container/package/toodle-do) on Linux AMD64 or ARM64. No Git, GitHub login or build tools required. For a **new installation**, open a POSIX shell with Docker and OpenSSL in a private directory. Already have a server? [Update it in place](Server-care#update).
+**1. Pull the public image** on your Docker host. No GitHub login or build required. Supports Linux AMD64 and ARM64.
 
 ```sh
-docker pull ghcr.io/jaburges/toodle-do:latest &&
-(umask 077; set -C; printf 'TOODLE_TOKEN=%s\nTOODLE_TZ=UTC\n' "$(openssl rand -hex 32)" > toodle.env) &&
+docker pull ghcr.io/jaburges/toodle-do:latest
+```
+
+**2. Start a new server.** Run this once in a private folder using a POSIX shell with OpenSSL. Already installed? [Update in place](Server-care#update) instead.
+
+```sh
+(umask 077; set -C; printf 'TOODLE_TOKEN=%s\n' "$(openssl rand -hex 32)" > toodle.env) &&
 docker run -d --name toodle-do --restart unless-stopped \
   --env-file toodle.env -v toodle-data:/data \
   -p 127.0.0.1:8765:8765 --cap-drop ALL --security-opt no-new-privileges \
   ghcr.io/jaburges/toodle-do:latest
 ```
 
-Save `TOODLE_TOKEN` from `toodle.env` in a password manager. Keep the file private. The command won't overwrite an existing file. To reuse it, repeat **only** the `docker run` portion after removing the stopped container. Don't regenerate the token on restart.
+Save the owner token from `toodle.env` in a password manager. Reuse that private file and the `toodle-data` volume on updates.
 
-After startup run `curl -fsS http://127.0.0.1:8765/health`. Expect `{"status":"ok"}`. This checks the service, not authentication or remote connectivity. The API has no web dashboard. SQLite lives in the named `toodle-data` volume mounted at `/data`.
+**3. Check the server** on the Docker host:
+
+```sh
+curl -fsS http://127.0.0.1:8765/health
+```
+
+Expect `{"status":"ok"}`. [Connect the app](Human-instructions#connect-a-server) using `http://127.0.0.1:8765` on the same computer or [set up HTTPS](#connect-another-device-over-https) for other devices.
+
+## Hostinger VPS
+
+Run the same commands **in the VPS terminal**, not on your laptop. Use a VPS with Docker and persistent storage, not shared website hosting. The VPS is a paid service. Keep port 8765 private and follow the HTTPS steps below.
 
 ## Docker Compose alternative
 
@@ -54,8 +64,4 @@ Both installation methods bind only to the host's loopback address. On the same 
 3. Edit `toodle.env` (Docker) or `.env` (Compose). Set `TOODLE_TZ` to your IANA time zone. For remote agents add `TOODLE_MCP_HOSTS=tasks.example.org` with the actual forwarded host, including a non-standard port if present. [Recreate the container](Server-care#update) to apply changes.
 4. Check `https://tasks.example.org/health` from the other device. [Connect the app](Human-instructions#connect-a-server) with the root URL. Only [agent clients](Connect-an-agent) append `/mcp`.
 
-Next: [back up, upgrade or diagnose a connection](Server-care) · [Hosting reference](https://github.com/jaburges/Toodle-Do/blob/main/docs/hosting.md)
-
-## Build the public source
-
-Optional for developers only. See [advanced local builds](https://github.com/jaburges/Toodle-Do/blob/main/docs/hosting.md#advanced-build-from-source) to run a modified backend without pulling the release.
+Next: [Backups and upgrades](Server-care) · [Unraid](Unraid) · [Home Assistant](Home-Assistant) · [Developer builds](https://github.com/jaburges/Toodle-Do/blob/main/docs/hosting.md#advanced-build-from-source)
