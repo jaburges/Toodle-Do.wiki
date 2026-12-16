@@ -19,4 +19,4 @@ Start with the [agent operating instructions](AI-agent-instructions). They cover
 
 ## What is free?
 
-The [Apache-2.0 source](https://github.com/jaburges/Toodle-Do/blob/main/LICENSE) has no Toodle-Do subscription fee. You provide your devices and, if needed, a single-owner server. Hardware, commercial hosting, signing, domains and AI providers can have their own costs. This wiki is documentation, not a hosted account or web dashboard. The prebuilt container is private; the public installation paths below use the source.
+The [Apache-2.0 source](https://github.com/jaburges/Toodle-Do/blob/main/LICENSE) has no Toodle-Do subscription fee. You provide your devices and, if needed, a single-owner server. Hardware, commercial hosting, signing, domains and AI providers can have their own costs. This wiki is documentation, not a hosted account or web dashboard. [Run the public Docker image](Docker-and-Hostinger#run-with-docker) without a GitHub login or source build.

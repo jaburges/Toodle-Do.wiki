@@ -9,7 +9,8 @@
 
 ## Update
 
-- **Compose from source:** in the same checkout and project, after backup, run `git pull --ff-only` then `docker compose up -d --build --wait`. Keep the existing `.env` and volume. Don't remove volumes.
+- **Docker:** run `docker pull ghcr.io/jaburges/toodle-do:latest`. Stop and back up the old container's data. After confirming you have `toodle.env` and the named volume, run `docker rm toodle-do` on the stopped container. Repeat only the [docker run command](Docker-and-Hostinger#run-with-docker) from the same directory. Keep the same named volume and owner token.
+- **Compose:** from the original project directory with the [current Compose file](https://github.com/jaburges/Toodle-Do/blob/main/compose.yaml), run `docker compose up -d --pull always --wait` after backing up. Keep the existing `.env`, project name and volume. Don't remove volumes.
 - **Unraid:** [registry updates or local rebuilds](Unraid) depend on how you installed.
 - **Home Assistant:** [rebuild the local app](Home-Assistant) when updating the backend. Updating HACS only updates the connector.
 

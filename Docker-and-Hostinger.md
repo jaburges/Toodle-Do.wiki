@@ -7,29 +7,39 @@
 
 This runs one personal server. It is not a multi-user service. For other installation paths see [Unraid](Unraid) or [Home Assistant](Home-Assistant).
 
-## Build the public source
+## Run with Docker
 
-Use a POSIX shell with Git, OpenSSL, curl and Docker Compose v2. Start in a fresh directory. No registry account is needed.
+Use the [public image](https://github.com/users/jaburges/packages/container/package/toodle-do) on Linux AMD64 or ARM64. No Git, GitHub login or build tools required. For a **new installation**, open a POSIX shell with Docker and OpenSSL in a private directory. Already have a server? [Update it in place](Server-care#update).
 
 ```sh
-git clone https://github.com/jaburges/Toodle-Do.git
-cd Toodle-Do
-(umask 077; set -C; printf 'TOODLE_TOKEN=%s\nTOODLE_TZ=UTC\n' "$(openssl rand -hex 32)" > .env)
+docker pull ghcr.io/jaburges/toodle-do:latest &&
+(umask 077; set -C; printf 'TOODLE_TOKEN=%s\nTOODLE_TZ=UTC\n' "$(openssl rand -hex 32)" > toodle.env) &&
+docker run -d --name toodle-do --restart unless-stopped \
+  --env-file toodle.env -v toodle-data:/data \
+  -p 127.0.0.1:8765:8765 --cap-drop ALL --security-opt no-new-privileges \
+  ghcr.io/jaburges/toodle-do:latest
 ```
 
-Save the generated owner token from `.env` in a password manager. Keep the file private. Don't regenerate it on restart. If `.env` already exists, stop and check the existing setup. Change `TOODLE_TZ` to an IANA zone such as `America/Los_Angeles`. If using an agent with a proxy, add `TOODLE_MCP_HOSTS=tasks.example.org` using your own hostname.
+Save `TOODLE_TOKEN` from `toodle.env` in a password manager. Keep the file private. The command won't overwrite an existing file. To reuse it, repeat **only** the `docker run` portion after removing the stopped container. Don't regenerate the token on restart.
+
+After startup run `curl -fsS http://127.0.0.1:8765/health`. Expect `{"status":"ok"}`. This checks the service, not authentication or remote connectivity. The API has no web dashboard. SQLite lives in the named `toodle-data` volume mounted at `/data`.
+
+## Docker Compose alternative
+
+Instead of `docker run`, save [compose.yaml](https://raw.githubusercontent.com/jaburges/Toodle-Do/main/compose.yaml) in its own folder. In that directory run:
 
 ```sh
+(umask 077; set -C; printf 'TOODLE_TOKEN=%s\nTOODLE_TZ=UTC\n' "$(openssl rand -hex 32)" > .env)
 docker compose config --quiet
-docker compose up -d --build --wait
+docker compose up -d --pull always --wait
 curl -fsS http://127.0.0.1:8765/health
 ```
 
-Expect `{"status":"ok"}`. This checks the service, not authentication or remote connectivity. The API has no web dashboard. SQLite lives in the `toodle-data` volume under `/data`. Keep the project name stable so updates reuse it. **Do not run `docker compose down -v`**: it removes the volume.
+Keep `.env` private. Compose prefixes its volume with the project name, so don't switch between installation methods or rename the project without migrating data. **Do not run `docker compose down -v`**: it removes the volume.
 
 ## Connect another device over HTTPS
 
-Compose binds only to the host's loopback address. On the same machine you can use `http://127.0.0.1:8765`. For a phone, a cloud agent or a second computer:
+Both installation methods bind only to the host's loopback address. On the same machine you can use `http://127.0.0.1:8765`. For a phone, a cloud agent or a second computer:
 
 1. Choose a hostname you control and point it at the proxy. Restrict access to your trusted network where possible. Don't publish port 8765 directly.
 2. Configure a trusted HTTPS reverse proxy on the host. For example, if you already run [Caddy](https://caddyserver.com/docs/quick-starts/reverse-proxy) directly on that host, add a site block with your actual hostname:
@@ -41,7 +51,11 @@ Compose binds only to the host's loopback address. On the same machine you can u
    ```
 
    This example forwards the entire service, including MCP. Limit the routes and clients to those you need. A separate container's loopback is **not** the host. Keep paths, query strings, `Authorization`, `If-Match` and `Idempotency-Key` intact.
-3. For remote MCP, the server's `TOODLE_MCP_HOSTS` must match the forwarded host, including a non-standard port if present. Apply `.env` changes with `docker compose up -d --wait`.
+3. Edit `toodle.env` (Docker) or `.env` (Compose). Set `TOODLE_TZ` to your IANA time zone. For remote agents add `TOODLE_MCP_HOSTS=tasks.example.org` with the actual forwarded host, including a non-standard port if present. [Recreate the container](Server-care#update) to apply changes.
 4. Check `https://tasks.example.org/health` from the other device. [Connect the app](Human-instructions#connect-a-server) with the root URL. Only [agent clients](Connect-an-agent) append `/mcp`.
 
 Next: [back up, upgrade or diagnose a connection](Server-care) · [Hosting reference](https://github.com/jaburges/Toodle-Do/blob/main/docs/hosting.md)
+
+## Build the public source
+
+Optional for developers only. See [advanced local builds](https://github.com/jaburges/Toodle-Do/blob/main/docs/hosting.md#advanced-build-from-source) to run a modified backend without pulling the release.
